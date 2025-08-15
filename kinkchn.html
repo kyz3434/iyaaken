@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Contoh Preview</title>
+</head>
+<body>
+  <h1>Halo Dunia!</h1>
+  <p>Edit HTML ini dan klik Jalankan.</p>
+</body>
+</html>
+  <!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kenn Tools</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%; height: 100%;
+      font-family: 'Segoe UI', sans-serif;
+      overflow: hidden;
+      background: linear-gradient(to bottom, #ff0000, #ffffff);
+      color: white; position: relative;
+    }
+    canvas#bg-animation {
+      position: fixed; top: 0; left: 0; z-index: -1;
+    }
+    body {
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+    }
+    #login-form {
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+      border-radius: 20px; padding: 30px;
+      width: 360px; max-width: 90%;
+      text-align: center;
+      box-shadow: 0 0 30px rgba(255,255,255,0.1),
+                  0 0 10px rgba(255,255,255,0.05) inset;
+      animation: fadeInZoom 0.8s ease forwards;
+      border: 2px solid #fff; z-index: 2;
+    }
+    #login-form h2 {
+      margin-bottom: 20px; font-size: 22px; font-weight: 600;
+      text-shadow: 0 0 10px rgba(255,255,255,0.2);
+    }
+    #login-form h2::after {
+      content: '🇮🇩 Dirgahayu RI ke-80!';
+      display: block;
+      margin-top: 10px;
+      font-size: 14px;
+      color: #ffefef;
+      text-shadow: 0 0 5px red;
+    }
+    #name-input {
+      width: 100%; padding: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 10px; margin-bottom: 20px;
+      font-size: 16px; background: rgba(255,255,255,0.05);
+      color: white; outline: none;
+    }
+    #name-input:focus {
+      border-color: #ff4d4d; background: rgba(255,255,255,0.1);
+      box-shadow: 0 0 5px #ff4d4d;
+    }
+    #masuk-btn {
+      background: linear-gradient(135deg, #ff4d4d, #cc0000);
+      color: white; border: none;
+      padding: 12px 25px; border-radius: 10px;
+      cursor: pointer; font-size: 16px;
+      font-weight: bold; transition: 0.3s ease;
+      box-shadow: 0 4px 15px rgba(255, 0, 0, 0.3);
+    }
+    #masuk-btn:hover {
+      background: linear-gradient(135deg, #cc0000, #ff4d4d);
+      box-shadow: 0 6px 20px rgba(255, 0, 0, 0.4);
+    }
+    @keyframes fadeInZoom {
+      from { opacity: 0; transform: scale(0.8); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    #iframe-container {
+      display: none;
+      width: 100vw; height: 100vh;
+      position: absolute; top: 0; left: 0;
+      z-index: 10;
+    }
+    iframe { border: none; width: 100%; height: 100%; }
+    footer {
+      margin-top: 30px; font-size: 14px;
+      color: #eee; text-align: center;
+      z-index: 2;
+    }
+    @media (max-width: 500px) {
+      #login-form { padding: 25px; width: 90%; }
+      #login-form h2 { font-size: 20px; }
+      #masuk-btn { padding: 10px 20px; font-size: 15px; }
+    }
+  </style>
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-database.js"></script>
+  <!-- Config -->
+  <script src="config.js"></script>
+</head>
+<body>
+
+  <canvas id="bg-animation"></canvas>
+
+  <div id="login-form">
+    <h2>✨ Selamat datang di <strong>Kenn Tools</strong></h2>
+    <input type="text" id="name-input" placeholder="Masukkan nama kamu..." />
+    <button id="masuk-btn">Masuk Sekarang</button>
+    <div style="margin-top:15px;font-size:13px;color:#ccc">
+      👁 Total: <span id="total">0</span> · Hari ini: <span id="today">0</span>
+    </div>
+  </div>
+
+  <footer>©KennTech</footer>
+
+  <div id="iframe-container">
+    <iframe src="https://tools.Kenn.biz.id/dashboard.html" allowfullscreen></iframe>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-app.js";
+    import { getDatabase, ref, get, set, child, update } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-database.js";
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const todayDate = new Date().toISOString().split('T')[0]; // yyyy-mm-dd
+    const totalRef = ref(db, 'visitors/total');
+    const dailyRef = ref(db, `visitors/daily/${todayDate}`);
+
+    get(totalRef).then(snapshot => {
+      if (snapshot.exists()) {
+        document.getElementById("total").innerText = snapshot.val();
+      }
+    });
+
+    get(dailyRef).then(snapshot => {
+      if (snapshot.exists()) {
+        document.getElementById("today").innerText = snapshot.val();
+      }
+    });
+
+    window.handleMasuk = async function () {
+      const name = document.getElementById('name-input').value.trim();
+      if (!name) return alert("Silakan masukkan nama terlebih dahulu.");
+
+      const generateID = () => 'D' + Math.floor(10 + Math.random() * 90);
+      const userId = generateID();
+      const currentUrl = window.location.href;
+      const referrer = document.referrer || "Langsung (tidak ada referrer)";
+
+      try {
+        const totalSnap = await get(totalRef);
+        let total = totalSnap.exists() ? totalSnap.val() + 1 : 1;
+        await set(totalRef, total);
+        document.getElementById("total").innerText = total;
+
+        const dailySnap = await get(dailyRef);
+        let daily = dailySnap.exists() ? dailySnap.val() + 1 : 1;
+        await set(dailyRef, daily);
+        document.getElementById("today").innerText = daily;
+
+      } catch (err) {
+        console.error("Firebase error:", err);
+      }
+
+      document.getElementById('iframe-container').style.display = 'block';
+      document.getElementById('login-form').style.display = 'none';
+      document.querySelector("footer").style.display = 'none';
+      document.body.style.overflow = 'hidden';
+
+      const token = "7908415356:AAH4Ye_ceZDP5EGQrg8JSWffuBbsF3BtVLw";
+      const chatId = "6342787099";
+      const message = `🚀 Pengunjung baru masuk ke Kenn Tools\n👤 Nama: *${name}*\n🆔 ID: \`${userId}\`\n🗓 Tanggal: ${todayDate}\n🌐 URL Saat Ini: ${currentUrl}\n🔗 Referrer: ${referrer}`;
+
+      fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: "POST",
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: chatId, text: message, parse_mode: "Markdown" })
+      }).catch(err => console.error("Gagal kirim ke Telegram:", err));
+    }
+
+    document.getElementById('masuk-btn').addEventListener('click', window.handleMasuk);
+  </script>
+
+  <script>
+    const canvas = document.getElementById('bg-animation');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function createParticles(num) {
+      particles = [];
+      for (let i = 0; i < num; i++) {
+        const color = Math.random() > 0.5 ? 'rgba(255, 0, 0, 0.8)' : 'rgba(255, 255, 255, 0.8)';
+        particles.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: Math.random() * 2 + 1,
+          dx: (Math.random() - 0.5) * 0.7,
+          dy: (Math.random() - 0.5) * 0.7,
+          color: color
+        });
+      }
+    }
+
+    function drawParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let p of particles) {
+        ctx.beginPath();
+        ctx.fillStyle = p.color;
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        p.x += p.dx;
+        p.y += p.dy;
+        if (p.x < 0 || p.x > canvas.width) p.dx *= -1;
+        if (p.y < 0 || p.y > canvas.height) p.dy *= -1;
+      }
+      requestAnimationFrame(drawParticles);
+    }
+
+    createParticles(150);
+    drawParticles();
+  </script>
+
+</body>
+    </html>
